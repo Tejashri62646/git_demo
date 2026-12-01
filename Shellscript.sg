@@ -1,0 +1,162 @@
+#!/bin/bash
+
+while true
+do
+    echo "==================================================="
+    echo "   FILE, DIRECTORY & PERMISSION MANAGEMENT MENU    "
+    echo "==================================================="
+    echo "--- File & Directory Operations ---"
+    echo "1.  Create File"
+    echo "2.  Display File Content"
+    echo "3.  Copy File"
+    echo "4.  Move or Rename File"
+    echo "5.  Delete File"
+    echo "6.  Create Directory"
+    echo "7.  Delete Directory"
+    echo "8.  List Files and Directories"
+    echo "9.  Current Directory"
+    echo "10. Change Directory"
+    echo "--- Ownership & Permission Operations ---"
+    echo "11. Display Current Permissions"
+    echo "12. Check Ownership"
+    echo "13. Check Read Permission"
+    echo "14. Check Write Permission"
+    echo "15. Check Execute Permission"
+    echo "16. Set Permissions"
+    echo "---------------------------------------------------"
+    echo "17. Exit"
+    echo "==================================================="
+
+    echo "Enter your choice:"
+    read ch
+
+    case $ch in
+        1)
+            echo "Enter file name:"
+            read file
+            touch "$file"
+            ;;
+        2)
+            echo "Enter file name:"
+            read file
+            cat "$file"
+            ;;
+        3)
+            echo "Enter source file:"
+            read src
+            echo "Enter destination file:"
+            read dest
+            cp -i "$src" "$dest"
+            ;;
+        4)
+            echo "Enter source file:"
+            read src
+            echo "Enter destination file:"
+            read dest
+            mv -i "$src" "$dest"
+            ;;
+        5)
+            echo "Enter file name:"
+            read file
+            rm -i "$file"
+            ;;
+        6)
+            echo "Enter directory name:"
+            read dir
+            mkdir "$dir"
+            ;;
+        7)
+            echo "Enter directory name:"
+            read dir
+            rmdir "$dir"
+            ;;
+        8)
+            ls -l
+            ;;
+        9)
+            pwd
+            ;;
+        10)
+            echo "Enter directory name:"
+            read dir
+            cd "$dir"
+            ;;
+        11)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            else
+                ls -ld "$file"
+            fi
+            ;;
+        12)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            elif [ -O "$file" ]; then
+                echo "You are the owner"
+            else
+                echo "You are not the owner"
+            fi
+            ;;
+        13)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            elif [ -r "$file" ]; then
+                echo "Read permission available"
+            else
+                echo "Read permission not available"
+            fi
+            ;;
+        14)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            elif [ -w "$file" ]; then
+                echo "Write permission available"
+            else
+                echo "Write permission not available"
+            fi
+            ;;
+        15)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            elif [ -x "$file" ]; then
+                echo "Execute permission available"
+            else
+                echo "Execute permission not available"
+            fi
+            ;;
+        16)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            else
+                echo "Enter permission (755 or u+rwx):"
+                read per
+                if chmod "$per" "$file"; then
+                    echo "Permissions changed successfully"
+                    ls -ld "$file"
+                else
+                    echo "Failed to change permissions"
+                fi
+            fi
+            ;;
+        17)
+            echo "Exiting..."
+            exit 0
+            ;;
+        *)
+            echo "Invalid choice"
+            ;;
+    esac
+    echo ""
+done
