@@ -1,0 +1,4 @@
+tejashri@Nikhil-kolte:~$ vi demo.sh
+tejashri@Nikhil-kolte:~$ chmod +x demo.sh
+tejashri@Nikhil-kolte:~$ ./demo.sh
+./demo.sh: line 1: #!/bin/bash: No such file or directory
