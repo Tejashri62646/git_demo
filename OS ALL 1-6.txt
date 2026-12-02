@@ -1,0 +1,1170 @@
+Diskspae practical 1
+
+#!/bin/bash
+
+# Script: disk_usage.sh
+# Purpose: Display disk space usage of the file system
+
+echo "=============================================="
+echo "        FILE SYSTEM DISK SPACE USAGE"
+echo "=============================================="
+
+printf "%-25s %-10s %-10s %-10s %-10s\n" \
+       "File System" "Total" "Used" "Available" "Usage%"
+
+echo "--------------------------------------------------------------------------"
+
+df -h | tail -n +2 | while read filesystem total used available usage mountpoint
+do
+    printf "%-25s %-10s %-10s %-10s %-10s\n" \
+           "$filesystem" "$total" "$used" "$available" "$usage"
+done
+
+echo "=============================================="
+
+
+
+Pracitcal 1 Filesystem
+
+
+#!/bin/bash
+# Shebang: Tells Linux to run this script using the Bash interpreter
+
+# Infinite loop: Keeps showing the 17-option menu until the user chooses 17 (Exit)
+while true
+do
+    echo "==================================================="
+    echo "   FILE, DIRECTORY & PERMISSION MANAGEMENT MENU    "
+    echo "==================================================="
+    echo "--- File & Directory Operations ---"
+    echo "1.  Create File"
+    echo "2.  Display File Content"
+    echo "3.  Copy File"
+    echo "4.  Move or Rename File"
+    echo "5.  Delete File"
+    echo "6.  Create Directory"
+    echo "7.  Delete Directory"
+    echo "8.  List Files and Directories"
+    echo "9.  Current Directory"
+    echo "10. Change Directory"
+    echo "--- Ownership & Permission Operations ---"
+    echo "11. Display Current Permissions"
+    echo "12. Check Ownership"
+    echo "13. Check Read Permission"
+    echo "14. Check Write Permission"
+    echo "15. Check Execute Permission"
+    echo "16. Set Permissions"
+    echo "---------------------------------------------------"
+    echo "17. Exit"
+    echo "==================================================="
+
+    echo "Enter your choice:"
+    read ch                         # Stores user's menu choice (1-17) in variable 'ch'
+
+    # Multi-way decision block matching $ch against options 1 to 17
+    case $ch in
+        1)
+            echo "Enter file name:"
+            read file
+            touch "$file"           # Creates a new empty file (or updates timestamp if it exists)
+            ;;                      # Ends case 1
+        2)
+            echo "Enter file name:"
+            read file
+            cat "$file"             # Prints the contents of the file on screen
+            ;;
+        3)
+            echo "Enter source file:"
+            read src
+            echo "Enter destination file:"
+            read dest
+            cp -i "$src" "$dest"    # Copies source to destination (-i asks confirmation before overwrite)
+            ;;
+        4)
+            echo "Enter source file:"
+            read src
+            echo "Enter destination file:"
+            read dest
+            mv -i "$src" "$dest"    # Moves or renames file (-i warns if destination exists)
+            ;;
+        5)
+            echo "Enter file name:"
+            read file
+            rm -i "$file"           # Deletes the file (-i asks y/n confirmation first)
+            ;;
+        6)
+            echo "Enter directory name:"
+            read dir
+            mkdir "$dir"            # Creates a new empty folder
+            ;;
+        7)
+            echo "Enter directory name:"
+            read dir
+            rmdir "$dir"            # Deletes a folder (only works if the folder is empty)
+            ;;
+        8)
+            ls -l                   # Lists all files/folders with permissions, owner, size, and date
+            ;;
+        9)
+            pwd                     # Prints the full path of the current working directory
+            ;;
+        10)
+            echo "Enter directory name:"
+            read dir
+            cd "$dir"               # Changes directory inside the script's subshell
+            ;;
+        11)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then          # '-e' checks if file/dir exists; '!' means NOT
+                echo "File or directory does not exist"
+            else
+                ls -ld "$file"                 # '-d' shows info of the directory itself, not its contents
+            fi
+            ;;
+        12)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            elif [ -O "$file" ]; then          # '-O' checks if current logged-in user owns the file
+                echo "You are the owner"
+            else
+                echo "You are not the owner"
+            fi
+            ;;
+        13)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            elif [ -r "$file" ]; then          # '-r' checks if current user has Read permission
+                echo "Read permission available"
+            else
+                echo "Read permission not available"
+            fi
+            ;;
+        14)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            elif [ -w "$file" ]; then          # '-w' checks if current user has Write permission
+                echo "Write permission available"
+            else
+                echo "Write permission not available"
+            fi
+            ;;
+        15)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            elif [ -x "$file" ]; then          # '-x' checks if current user has Execute permission
+                echo "Execute permission available"
+            else
+                echo "Execute permission not available"
+            fi
+            ;;
+        16)
+            echo "Enter file or directory name:"
+            read file
+            if [ ! -e "$file" ]; then
+                echo "File or directory does not exist"
+            else
+                echo "Enter permission (755 or u+rwx):"
+                read per
+                # Runs chmod; if exit status is 0 (success), prints updated permissions
+                if chmod "$per" "$file"; then
+                    echo "Permissions changed successfully"
+                    ls -ld "$file"
+                else
+                    echo "Failed to change permissions"
+                fi
+            fi
+            ;;
+        17)
+            echo "Exiting..."
+            exit 0                  # Exits the script cleanly with status code 0 (success)
+            ;;
+        *)                          # Wildcard fallback for any invalid input
+            echo "Invalid choice"
+            ;;
+    esac                            # Closes the 'case' statement
+    echo ""                         # Blank line before menu repeats
+done
+
+
+
+Practical 2 IPC
+
+
+#include <iostream>
+#include <unistd.h>     // Provides pipe(), fork(), read(), write(), close()
+#include <sys/wait.h>   // Provides waitpid() to wait for child process completion
+#include <cstring>
+#include <cstdlib>      // Provides exit()
+using namespace std;
+
+int main()
+{
+    // Two unidirectional pipes are required for two-way (full-duplex) communication:
+    // p1[0] = Child reads,  p1[1] = Parent writes (Parent -> Child)
+    // p2[0] = Parent reads, p2[1] = Child writes  (Child -> Parent)
+    int p1[2], p2[2];
+    char msg[100];      // Buffer to store incoming string messages
+
+    // Create both pipes in kernel memory BEFORE fork() so child inherits them
+    pipe(p1);
+    pipe(p2);
+
+    cout << "Parent Process Started\n";
+
+    // Duplicate the current process into Parent and Child
+    pid_t pid = fork();
+
+    if (pid == 0)      // pid == 0 means this block executes ONLY in the Child process
+    {
+        close(p1[1]);   // Child only reads from p1, so close its write end
+        close(p2[0]);   // Child only writes to p2, so close its read end
+
+        // Wait (block) until Parent writes into p1, then read the message
+        read(p1[0], msg, sizeof(msg));
+        cout << "Child received: " << msg << endl;
+
+        // Send a reply back to the Parent through pipe p2
+        char reply[] = "Hello Parent from Child";
+        write(p2[1], reply, sizeof(reply));
+
+        // Close remaining open pipe descriptors in Child
+        close(p1[0]);
+        close(p2[1]);
+
+        exit(0);        // Terminate Child cleanly so it does not run Parent code below
+    }
+
+    // --- Parent Process Continues Here (pid > 0) ---
+    close(p1[0]);       // Parent only writes to p1, so close its read end
+    close(p2[1]);       // Parent only reads from p2, so close its write end
+
+    // Write message to Child via pipe p1 (including '\0' null terminator)
+    char message[] = "Hello Child from Parent";
+    write(p1[1], message, sizeof(message));
+
+    // Wait (block) until Child writes its reply into p2, then read it
+    read(p2[0], msg, sizeof(msg));
+    cout << "Parent received: " << msg << endl;
+
+    // Close remaining open pipe descriptors in Parent
+    close(p1[1]);
+    close(p2[0]);
+
+    // Suspend Parent until the Child process finishes and reap its exit status (prevents zombie process)
+    waitpid(pid, NULL, 0);
+
+    cout << "Child Process Terminated\n";
+    cout << "Parent Process Completed\n";
+
+    return 0;
+}
+
+
+Pracitcal 3 FCFS
+
+
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int n;
+    int at[20], bt[20], ct[20], tat[20], wt[20];
+    float avgWT = 0, avgTAT = 0;
+    int time = 0;
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nEnter Arrival Time of P" << i + 1 << ": ";
+        cin >> at[i];
+
+        cout << "Enter Burst Time of P" << i + 1 << ": ";
+        cin >> bt[i];
+    }
+
+    for (int i = 0; i < n; i++)
+    {
+        if (time < at[i])
+            time = at[i];
+
+        time += bt[i];
+        ct[i] = time;
+
+        tat[i] = ct[i] - at[i];
+        wt[i] = tat[i] - bt[i];
+
+        avgWT += wt[i];
+        avgTAT += tat[i];
+    }
+
+    cout << "\n\nPID\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for (int i = 0; i < n; i++)
+    {
+        cout << "P" << i + 1 << "\t"
+             << at[i] << "\t"
+             << bt[i] << "\t"
+             << ct[i] << "\t"
+             << tat[i] << "\t"
+             << wt[i] << endl;
+    }
+
+    cout << "\nAverage Waiting Time = " << avgWT / n;
+    cout << "\nAverage Turnaround Time = " << avgTAT / n;
+
+    return 0;
+}
+
+
+
+Practical 3 SJF
+
+
+#include <iostream>
+using namespace std;
+
+// Non-Preemptive SJF (Shortest Job First) Scheduling
+int main()
+{
+    int n;                                          // Total number of processes
+    int at[20], bt[20], ct[20], tat[20], wt[20];    // Arrays for Arrival, Burst, Completion, Turnaround, and Waiting times
+    bool completed[20] = {false};                   // Tracks whether each process has finished execution
+    float avgWT = 0, avgTAT = 0;                    // Float accumulators for average WT and TAT calculations
+    int time = 0, count = 0;                        // 'time' = CPU clock; 'count' = number of completed processes
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    // Input Arrival Time (AT) and Burst Time (BT) for each process
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nEnter Arrival Time of P" << i + 1 << ": ";
+        cin >> at[i];
+
+        cout << "Enter Burst Time of P" << i + 1 << ": ";
+        cin >> bt[i];
+    }
+
+    // Loop until all 'n' processes have completed execution
+    while (count < n)
+    {
+        int idx = -1;                               // Index of the shortest available process (-1 means none arrived yet)
+
+        // Search all processes to find the arrived, uncompleted one with the smallest Burst Time
+        for (int i = 0; i < n; i++)
+        {
+            if (!completed[i] && at[i] <= time)
+            {
+                if (idx == -1 || bt[i] < bt[idx])
+                    idx = i;
+            }
+        }
+
+        // If no process has arrived at current 'time', CPU stays idle for 1 unit
+        if (idx == -1)
+        {
+            time++;
+            continue;
+        }
+
+        // Execute the selected shortest job completely (non-preemptive)
+        time += bt[idx];
+        ct[idx] = time;                             // Completion Time = clock time when process finishes
+        completed[idx] = true;                      // Mark process as finished
+        count++;                                    // Increment finished process counter
+
+        tat[idx] = ct[idx] - at[idx];               // Turnaround Time = Completion Time - Arrival Time
+        wt[idx] = tat[idx] - bt[idx];               // Waiting Time = Turnaround Time - Burst Time
+
+        avgWT += wt[idx];                           // Add to total Waiting Time
+        avgTAT += tat[idx];                         // Add to total Turnaround Time
+    }
+
+    // Display the process scheduling table
+    cout << "\n\nPID\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for (int i = 0; i < n; i++)
+    {
+        cout << "P" << i + 1 << "\t"
+             << at[i] << "\t"
+             << bt[i] << "\t"
+             << ct[i] << "\t"
+             << tat[i] << "\t"
+             << wt[i] << endl;
+    }
+
+    // Display Average Waiting Time and Average Turnaround Time
+    cout << "\nAverage Waiting Time = " << avgWT / n;
+    cout << "\nAverage Turnaround Time = " << avgTAT / n;
+
+    return 0;
+}
+
+Practical 3 Round Robin
+
+
+#include <iostream>
+#include <queue>        // Provides FIFO queue for managing the Ready Queue
+using namespace std;
+
+int main()
+{
+    int n, tq;                                              // n = total processes, tq = Time Quantum
+    int at[20], bt[20], rem[20], ct[20], tat[20], wt[20];   // Arrays for AT, BT, Remaining Time, CT, TAT, WT
+    bool visited[20] = {false};                             // Tracks whether a process has already entered the queue
+    float avgWT = 0, avgTAT = 0;                            // Float accumulators for average WT and TAT
+    int time = 0, count = 0;                                // 'time' = CPU clock, 'count' = completed processes
+
+    queue<int> q;                                           // FIFO Ready Queue storing process indices
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    if(n <= 0 || n > 20)
+    {
+        cout << "Invalid number of processes!";
+        return 0;
+    }
+
+    // Step 1: Input Arrival Time and Burst Time; initialize Remaining Time = Burst Time
+    for(int i = 0; i < n; i++)
+    {
+        cout << "\nEnter Arrival Time of P" << i+1 << ": ";
+        cin >> at[i];
+
+        cout << "Enter Burst Time of P" << i+1 << ": ";
+        cin >> bt[i];
+
+        rem[i] = bt[i];
+    }
+
+    cout << "\nEnter Time Quantum: ";
+    cin >> tq;
+
+    if(tq <= 0)
+    {
+        cout << "Invalid Time Quantum!";
+        return 0;
+    }
+
+    // Step 2: Enqueue all processes that arrive at time 0
+    for(int i = 0; i < n; i++)
+    {
+        if(at[i] <= time)
+        {
+            q.push(i);
+            visited[i] = true;
+        }
+    }
+
+    // Step 3: Round Robin Preemptive Scheduling Loop
+    while(count < n)
+    {
+        // If Ready Queue is empty, jump CPU clock forward to the earliest unarrived process
+        if(q.empty())
+        {
+            int minAT = 1000000000;
+
+            for(int i = 0; i < n; i++)
+            {
+                if(!visited[i] && at[i] < minAT)
+                    minAT = at[i];
+            }
+
+            time = minAT;
+
+            // Enqueue all processes that have arrived by this new clock time
+            for(int i = 0; i < n; i++)
+            {
+                if(!visited[i] && at[i] <= time)
+                {
+                    q.push(i);
+                    visited[i] = true;
+                }
+            }
+        }
+
+        // Pick the process at the front of the Ready Queue
+        int idx = q.front();
+        q.pop();
+
+        // Execute for either full Time Quantum or remaining burst time (whichever is smaller)
+        int exec = (rem[idx] > tq) ? tq : rem[idx];
+
+        time += exec;               // Advance CPU clock
+        rem[idx] -= exec;           // Subtract executed time from process's remaining burst
+
+        // Enqueue any new processes that arrived while this process was executing
+        for(int i = 0; i < n; i++)
+        {
+            if(!visited[i] && at[i] <= time)
+            {
+                q.push(i);
+                visited[i] = true;
+            }
+        }
+
+        // If process still has remaining burst time, push it back to the rear of the queue
+        if(rem[idx] > 0)
+        {
+            q.push(idx);
+        }
+        else                        // Otherwise, the process has finished execution
+        {
+            ct[idx] = time;                 // Completion Time
+            tat[idx] = ct[idx] - at[idx];   // Turnaround Time = CT - AT
+            wt[idx] = tat[idx] - bt[idx];   // Waiting Time = TAT - BT
+
+            avgWT += wt[idx];
+            avgTAT += tat[idx];
+
+            count++;                        // Increment completed process count
+        }
+    }
+
+    // Step 4: Display the scheduling metrics table
+    cout << "\n\nPID\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for(int i = 0; i < n; i++)
+    {
+        cout << "P" << i+1 << "\t"
+             << at[i] << "\t"
+             << bt[i] << "\t"
+             << ct[i] << "\t"
+             << tat[i] << "\t"
+             << wt[i] << endl;
+    }
+
+    // Step 5: Print Average Waiting Time and Average Turnaround Time
+    cout << "\nAverage Waiting Time = " << avgWT/n;
+    cout << "\nAverage Turnaround Time = " << avgTAT/n;
+
+    return 0;
+}
+
+
+Practical 4 Producer consumer
+
+
+#include <iostream>
+#include <thread>               // Provides std::thread for multithreading
+#include <mutex>                // Provides std::mutex and std::unique_lock for mutual exclusion
+#include <semaphore.h>          // Provides POSIX counting semaphore (sem_t, sem_init, sem_wait, sem_post)
+#include <condition_variable>   // Provides std::condition_variable to wake up waiting threads
+#include <queue>                // Provides std::queue as our bounded FIFO shared buffer
+using namespace std;
+
+queue<int> buffer;              // Shared bounded buffer storing produced items
+const int SIZE = 3;             // Maximum capacity of the buffer (at most 3 items at once)
+
+mutex mtx;                      // Mutex lock to protect critical section (buffer & cout)
+sem_t emptySlots;               // Counting semaphore tracking how many free spaces exist in buffer
+condition_variable cv;          // Condition variable to signal Consumer when buffer is no longer empty
+
+// Producer thread function: generates 5 items (1 to 5)
+void producer()
+{
+    for (int i = 1; i <= 5; i++)
+    {
+        // Wait (decrement emptySlots): if emptySlots == 0 (buffer full), Producer sleeps here
+        sem_wait(&emptySlots);
+
+        // Enter Critical Section: acquire mutex so Consumer cannot touch buffer simultaneously
+        mtx.lock();
+
+        buffer.push(i);                         // Insert item into shared buffer
+        cout << "Produced: " << i << endl;
+
+        mtx.unlock();                           // Exit Critical Section: release mutex
+
+        // Wake up Consumer if it is sleeping inside cv.wait() waiting for an item
+        cv.notify_one();
+    }
+}
+
+// Consumer thread function: removes and processes 5 items
+void consumer()
+{
+    for (int i = 1; i <= 5; i++)
+    {
+        // Lock mutex using unique_lock (required by condition_variable::wait)
+        unique_lock<mutex> lk(mtx);
+
+        // If buffer is empty, atomically unlock 'lk' and put Consumer to sleep.
+        // When notified by Producer, re-lock 'lk' and re-check the predicate (!buffer.empty()).
+        cv.wait(lk, [] {
+            return !buffer.empty();
+        });
+
+        // Critical Section: safely read and remove the front item from the buffer
+        int item = buffer.front();
+        buffer.pop();
+
+        cout << "Consumed: " << item << endl;
+
+        lk.unlock();                            // Release mutex early before signaling semaphore
+
+        // Signal (increment emptySlots): frees 1 slot so a sleeping Producer can push again
+        sem_post(&emptySlots);
+    }
+}
+
+int main()
+{
+    // Initialize semaphore: 0 = shared between threads of same process, SIZE (3) = initial free slots
+    sem_init(&emptySlots, 0, SIZE);
+
+    // Spawn Producer and Consumer threads concurrently
+    thread t1(producer);
+    thread t2(consumer);
+
+    // Wait for both threads to finish execution before main() exits
+    t1.join();
+    t2.join();
+
+    // Destroy the semaphore and free its kernel/system resources
+    sem_destroy(&emptySlots);
+
+    cout << "All items consumed successfully." << endl;
+
+    return 0;
+}
+
+
+Practical 5 Bankers
+
+#include <iostream>
+using namespace std;
+
+int n, m;
+int allocation[10][10], maxNeed[10][10];
+int total[10], available[10], need[10][10];
+
+// Safety Algorithm: checks if all processes can finish without deadlock
+bool checkSafety()
+{
+    int work[10], finish[10] = {0};
+    int count = 0;
+
+    // Initialize Work = Available
+    for(int j = 0; j < m; j++)
+        work[j] = available[j];
+
+    cout << "\nSafe Sequence: ";
+
+    while(count < n)
+    {
+        bool found = false;
+
+        for(int i = 0; i < n; i++)
+        {
+            // Find an unfinished process whose Need <= Work
+            if(finish[i] == 0)
+            {
+                bool possible = true;
+
+                for(int j = 0; j < m; j++)
+                {
+                    if(need[i][j] > work[j])
+                    {
+                        possible = false;
+                        break;
+                    }
+                }
+
+                // If process can finish, reclaim its allocated resources
+                if(possible)
+                {
+                    for(int j = 0; j < m; j++)
+                        work[j] += allocation[i][j];
+
+                    cout << "P" << i+1 << " ";
+
+                    finish[i] = 1;
+                    count++;
+                    found = true;
+                }
+            }
+        }
+
+        // If no process could run in a full pass, system is UNSAFE
+        if(!found)
+        {
+            cout << "\n";
+            return false;
+        }
+    }
+
+    cout << endl;
+    return true;
+}
+
+int main()
+{
+    int choice;
+
+    cout << "===== BANKER'S ALGORITHM =====\n";
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    cout << "Enter number of resources: ";
+    cin >> m;
+
+    if(n <= 0 || n > 10 || m <= 0 || m > 10)
+    {
+        cout << "Invalid input!";
+        return 0;
+    }
+
+    // Input Allocation Matrix
+    cout << "\nEnter Allocation Matrix:\n";
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < m; j++)
+            cin >> allocation[i][j];
+    }
+
+    // Input Maximum Need Matrix
+    cout << "\nEnter Maximum Need Matrix:\n";
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < m; j++)
+            cin >> maxNeed[i][j];
+    }
+
+    // Input Total Resources (braces added so 'j' stays in scope for validation)
+    cout << "\nEnter Total Resources:\n";
+    for(int j = 0; j < m; j++)
+    {
+        cin >> total[j];
+
+        if(total[j] < 0)
+        {
+            cout << "Invalid Total Resources!";
+            return 0;
+        }
+    }
+
+    // Calculate Available = Total - Sum(Allocation)
+    for(int j = 0; j < m; j++)
+    {
+        int sum = 0;
+
+        for(int i = 0; i < n; i++)
+        {
+            sum += allocation[i][j];
+        }
+
+        available[j] = total[j] - sum;
+
+        if(available[j] < 0)
+        {
+            cout << "Invalid Total Resources!";
+            return 0;
+        }
+    }
+
+    // Calculate Need = MaxNeed - Allocation
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < m; j++)
+            need[i][j] = maxNeed[i][j] - allocation[i][j];
+    }
+
+    // Display Need Matrix
+    cout << "\n\nNeed Matrix:\n";
+    for(int i = 0; i < n; i++)
+    {
+        for(int j = 0; j < m; j++)
+            cout << need[i][j] << " ";
+
+        cout << endl;
+    }
+
+    // Display Available Resources
+    cout << "\nAvailable Resources: ";
+    for(int j = 0; j < m; j++)
+        cout << available[j] << " ";
+
+    // Initial Safety Check
+    cout << "\n--- Initial Safety Check ---";
+    if(!checkSafety())
+    {
+        cout << "\nSystem is UNSAFE!";
+        return 0;
+    }
+
+    cout << "System is SAFE!";
+
+    // Resource Management Menu (Practical 05: Increasing/Decreasing Available)
+    do
+    {
+        cout << "\n\n===== RESOURCE MANAGEMENT =====";
+        cout << "\n1. Increase Available Resources";
+        cout << "\n2. Decrease Available Resources";
+        cout << "\n3. Exit";
+
+        cout << "\nEnter choice: ";
+        cin >> choice;
+
+        // Case a: Increase Available (new resources added -> always remains SAFE)
+        if(choice == 1)
+        {
+            int add[10];
+            bool valid = true;
+
+            cout << "Enter resources to add: ";
+            for(int j = 0; j < m; j++)
+            {
+                cin >> add[j];
+                if(add[j] < 0)
+                    valid = false;
+            }
+
+            if(!valid)
+            {
+                cout << "Invalid input!";
+                continue;
+            }
+
+            for(int j = 0; j < m; j++)
+                available[j] += add[j];
+
+            cout << "\nResources increased.";
+
+            if(checkSafety())
+                cout << "System is SAFE.";
+            else
+                cout << "System is UNSAFE.";
+        }
+
+        // Case b: Decrease Available (resources permanently removed -> safe ONLY if checkSafety() passes)
+        else if(choice == 2)
+        {
+            int remove[10];
+            bool valid = true;
+
+            cout << "Enter resources to remove: ";
+            for(int j = 0; j < m; j++)
+            {
+                cin >> remove[j];
+                if(remove[j] < 0 || remove[j] > available[j])
+                    valid = false;
+            }
+
+            if(!valid)
+            {
+                cout << "Invalid removal!";
+                continue;
+            }
+
+            // Tentatively subtract resources and run Safety Check
+            for(int j = 0; j < m; j++)
+                available[j] -= remove[j];
+
+            cout << "\nChecking safety after removal...";
+
+            if(checkSafety())
+            {
+                cout << "System is SAFE.";
+                cout << "\nResources removed successfully.";
+            }
+            else
+            {
+                // Rollback removal if it pushes the system into an UNSAFE state
+                cout << "System is UNSAFE.";
+                cout << "\nRemoval cancelled.";
+
+                for(int j = 0; j < m; j++)
+                    available[j] += remove[j];
+
+                cout << "\nOriginal resources restored.";
+            }
+        }
+
+        else if(choice != 3)
+            cout << "Invalid choice!";
+
+    } while(choice != 3);
+
+    cout << "\nProgram terminated.";
+
+    return 0;
+}
+
+
+Practical 6 FIFO
+
+
+#include <iostream>
+using namespace std;
+
+int main() {
+    int pages[100], frames[10];
+    int n, f, hits = 0, faults = 0, next = 0;
+
+    cout << "Enter number of pages: ";
+    cin >> n;
+
+    cout << "Enter page reference string: ";
+    for (int i = 0; i < n; i++)
+        cin >> pages[i];
+
+    cout << "Enter number of frames: ";
+    cin >> f;
+
+    for (int i = 0; i < f; i++)
+        frames[i] = -1;
+
+    cout << "\nPage\tFrames\t\tStatus\n";
+
+    for (int i = 0; i < n; i++) {
+        int found = 0;
+
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == pages[i]) {
+                found = 1;
+                break;
+            }
+        }
+
+        if (found) {
+            hits++;
+        } else {
+            frames[next] = pages[i];
+            next = (next + 1) % f;
+            faults++;
+        }
+
+        cout << pages[i] << "\t";
+
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == -1)
+                cout << "- ";
+            else
+                cout << frames[j] << " ";
+        }
+
+        cout << "\t" << (found ? "HIT" : "PAGE FAULT") << endl;
+    }
+
+    cout << "\nTotal Page Faults: " << faults;
+    cout << "\nTotal Page Hits: " << hits;
+
+    return 0;
+}
+
+
+Practical 6 Optimal
+
+
+#include <iostream>
+using namespace std;
+
+int main() {
+    int pages[100], frames[10];
+    int n, f, hits = 0, faults = 0;
+
+    cout << "Enter number of pages: ";
+    cin >> n;
+
+    cout << "Enter page reference string: ";
+    for (int i = 0; i < n; i++)
+        cin >> pages[i];
+
+    cout << "Enter number of frames: ";
+    cin >> f;
+
+    for (int i = 0; i < f; i++)
+        frames[i] = -1;
+
+    cout << "\nPage\tFrames\t\tStatus\n";
+
+    for (int i = 0; i < n; i++) {
+        int found = 0;
+
+        // Check if page is already in frames (HIT)
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == pages[i]) {
+                found = 1;
+                hits++;
+                break;
+            }
+        }
+
+        // If not found (PAGE FAULT)
+        if (!found) {
+            int replaceIdx = -1;
+
+            // 1. Check if there is any empty frame first
+            for (int j = 0; j < f; j++) {
+                if (frames[j] == -1) {
+                    replaceIdx = j;
+                    break;
+                }
+            }
+
+            // 2. If no empty frame, find the page used farthest in the future
+            if (replaceIdx == -1) {
+                int farthest = i + 1;
+                replaceIdx = 0;
+
+                for (int j = 0; j < f; j++) {
+                    int nextUse = -1;
+
+                    // Look ahead in the reference string
+                    for (int k = i + 1; k < n; k++) {
+                        if (frames[j] == pages[k]) {
+                            nextUse = k;
+                            break;
+                        }
+                    }
+
+                    // If a page is never used again, replace it immediately
+                    if (nextUse == -1) {
+                        replaceIdx = j;
+                        break;
+                    }
+
+                    // Otherwise, track the one used farthest in the future
+                    if (nextUse > farthest) {
+                        farthest = nextUse;
+                        replaceIdx = j;
+                    }
+                }
+            }
+
+            frames[replaceIdx] = pages[i];
+            faults++;
+        }
+
+        // Print current state
+        cout << pages[i] << "\t";
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == -1)
+                cout << "- ";
+            else
+                cout << frames[j] << " ";
+        }
+        cout << "\t" << (found ? "HIT" : "PAGE FAULT") << endl;
+    }
+
+    cout << "\nTotal Page Faults: " << faults;
+    cout << "\nTotal Page Hits: " << hits << endl;
+
+    return 0;
+}
+
+
+Practical 6 LRU
+
+
+#include <iostream>
+using namespace std;
+
+int main() {
+    int pages[100], frames[10], lastUsed[10];
+    int n, f, hits = 0, faults = 0;
+
+    cout << "Enter number of pages: ";
+    cin >> n;
+
+    cout << "Enter page reference string: ";
+    for (int i = 0; i < n; i++)
+        cin >> pages[i];
+
+    cout << "Enter number of frames: ";
+    cin >> f;
+
+    for (int i = 0; i < f; i++) {
+        frames[i] = -1;
+        lastUsed[i] = -1;
+    }
+
+    cout << "\nPage\tFrames\t\tStatus\n";
+
+    for (int i = 0; i < n; i++) {
+        int found = 0;
+
+        // Check if page is already in frames (HIT)
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == pages[i]) {
+                found = 1;
+                hits++;
+                lastUsed[j] = i; // Update last used time on hit
+                break;
+            }
+        }
+
+        // If not found (PAGE FAULT)
+        if (!found) {
+            int replaceIdx = -1;
+
+            // 1. Check if there is any empty frame first
+            for (int j = 0; j < f; j++) {
+                if (frames[j] == -1) {
+                    replaceIdx = j;
+                    break;
+                }
+            }
+
+            // 2. If no empty frame, find the frame with the smallest lastUsed index
+            if (replaceIdx == -1) {
+                replaceIdx = 0;
+                for (int j = 1; j < f; j++) {
+                    if (lastUsed[j] < lastUsed[replaceIdx]) {
+                        replaceIdx = j;
+                    }
+                }
+            }
+
+            frames[replaceIdx] = pages[i];
+            lastUsed[replaceIdx] = i; // Record time of insertion
+            faults++;
+        }
+
+        // Print current state
+        cout << pages[i] << "\t";
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == -1)
+                cout << "- ";
+            else
+                cout << frames[j] << " ";
+        }
+        cout << "\t" << (found ? "HIT" : "PAGE FAULT") << endl;
+    }
+
+    cout << "\nTotal Page Faults: " << faults;
+    cout << "\nTotal Page Hits: " << hits << endl;
+
+    return 0;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
